@@ -31,21 +31,20 @@ using ::aidl::android::hardware::weaver::WeaverReadResponse;
 using ::ndk::ScopedAStatus;
 using std::vector;
 
-struct Weaver : public BnWeaver {
-public:
-  Weaver();
-  // Methods from ::android::hardware::weaver::IWeaver follow.
-  ScopedAStatus getConfig(WeaverConfig *_aidl_return) override;
-  ScopedAStatus read(int32_t in_slotId, const vector<uint8_t> &in_key,
-                     WeaverReadResponse *_aidl_return) override;
-  ScopedAStatus write(int32_t in_slotId, const vector<uint8_t> &in_key,
-                      const vector<uint8_t> &in_value) override;
+struct WeaverCore {
+ public:
+  WeaverCore();
+  ScopedAStatus getConfig(WeaverConfig* _aidl_return);
+  ScopedAStatus read(int32_t in_slotId, const vector<uint8_t>& in_key,
+                     WeaverReadResponse* _aidl_return);
+  ScopedAStatus write(int32_t in_slotId, const vector<uint8_t>& in_key,
+                      const vector<uint8_t>& in_value);
 
-private:
-  WeaverInterface *pInterface = nullptr;
+ private:
+  WeaverInterface* pInterface = nullptr;
 };
 
-} // namespace weaver
-} // namespace hardware
-} // namespace android
-} // namespace aidl
+}  // namespace weaver
+}  // namespace hardware
+}  // namespace android
+}  // namespace aidl
