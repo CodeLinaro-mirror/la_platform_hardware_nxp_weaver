@@ -28,8 +28,6 @@ using ::aidl::android::hardware::weaver::IWeaver;
 using ::ndk::ScopedAStatus;
 using std::vector;
 
-// Methods from ::android::hardware::weaver::IWeaver follow.
-
 WeaverCore::WeaverCore() {
   ALOGD("WeaverCore Constructor");
   pInterface = WeaverImpl::getInstance();
@@ -141,6 +139,26 @@ ScopedAStatus WeaverCore::write(int32_t in_slotId,
     return ScopedAStatus::fromServiceSpecificErrorWithMessage(
         IWeaver::STATUS_FAILED, "Unknown error");
   }
+}
+
+ScopedAStatus WeaverCore::warmUp() {
+  pInterface->setSessionTimeoutValue(WARMUP_IDLE_TIMEOUT_VALUE);
+
+  // Reusing getConfig() to open the session/channel
+  WeaverConfig out_config;
+  auto status = getConfig(&out_config);
+
+  // let transport layer use the default timeout value
+  pInterface->setSessionTimeoutValue(std::nullopt);
+  return status;
+}
+
+ScopedAStatus WeaverCore::getTimeout(int32_t in_slotId, int64_t* out_response) {
+
+  if(pInterface->getSlotThrottleValue(in_slotId, out_response) != WEAVER_STATUS_OK) {
+    return ScopedAStatus::fromExceptionCode(EX_ILLEGAL_ARGUMENT);
+  }
+  return ScopedAStatus::ok();
 }
 
 }  // namespace weaver

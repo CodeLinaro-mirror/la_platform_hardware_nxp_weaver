@@ -31,6 +31,9 @@ using ::aidl::android::hardware::weaver::WeaverReadResponse;
 using ::ndk::ScopedAStatus;
 using std::vector;
 
+// Recommended idle timeout value for warmUp
+constexpr std::chrono::milliseconds WARMUP_IDLE_TIMEOUT_VALUE{5000};
+
 struct WeaverCore {
  public:
   WeaverCore();
@@ -39,7 +42,8 @@ struct WeaverCore {
                      WeaverReadResponse* _aidl_return);
   ScopedAStatus write(int32_t in_slotId, const vector<uint8_t>& in_key,
                       const vector<uint8_t>& in_value);
-
+  ScopedAStatus warmUp();
+  ScopedAStatus getTimeout(int32_t in_slotId, int64_t* _aidl_return);
  private:
   WeaverInterface* pInterface = nullptr;
 };
