@@ -1,6 +1,6 @@
 /******************************************************************************
  *
- *  Copyright 2023, 2026 NXP
+ *  Copyright 2026 NXP
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -15,30 +15,30 @@
  *  limitations under the License.
  *
  ******************************************************************************/
-#include "Weaver.h"
+#include "Weaver3.h"
 #include <android-base/logging.h>
 #include <android/binder_manager.h>
 #include <android/binder_process.h>
 #include <log/log.h>
 
-using ::aidl::android::hardware::weaver::Weaver;
+using Weaver3 = ::aidl::android::hardware::weaver::Weaver3;
 
 int main() {
   try {
+    ALOGI("Starting up Weaver 3.0 service");
     ABinderProcess_setThreadPoolMaxThreadCount(0);
-    std::shared_ptr<Weaver> weaver = ndk::SharedRefBase::make<Weaver>();
+    std::shared_ptr<Weaver3> weaver3 =
+        ndk::SharedRefBase::make<Weaver3>();
 
     const std::string instance =
-        std::string() + Weaver::descriptor + "/default";
+        std::string() + Weaver3::descriptor + "/default";
     binder_status_t status =
-        AServiceManager_addService(weaver->asBinder().get(), instance.c_str());
+        AServiceManager_addService(weaver3->asBinder().get(), instance.c_str());
     CHECK(status == STATUS_OK);
 
     ABinderProcess_joinThreadPool();
-  } catch (std::__1::ios_base::failure& e) {
-      ALOGE("ios failure Exception occurred = %s ", e.what());
-  } catch (std::__1::system_error& e) {
-      ALOGE("system error Exception occurred = %s ", e.what());
+  } catch (const std::exception& e) {
+      ALOGE("Exception occurred = %s", e.what());
   }
   return -1; // Should never be reached
 }

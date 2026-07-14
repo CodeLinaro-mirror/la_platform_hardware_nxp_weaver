@@ -22,6 +22,7 @@
 #include <weaver_parser-impl.h>
 #include <weaver_transport-impl.h>
 #include <weaver_utils.h>
+#include <chrono>
 
 WeaverImpl *WeaverImpl::s_instance = NULL;
 std::once_flag WeaverImpl::s_instanceFlag;
@@ -34,7 +35,7 @@ std::once_flag WeaverImpl::s_instanceFlag;
 #define NXP_EN_SN300U 1
 #define NXP_EN_SN330U 1
 #define NFC_NXP_MW_ANDROID_VER (17U)  /* Android version used by NFC MW */
-#define NFC_NXP_MW_VERSION_MAJ (0x06) /* MW Major Version */
+#define NFC_NXP_MW_VERSION_MAJ (0x07) /* MW Major Version */
 #define NFC_NXP_MW_VERSION_MIN (0x00) /* MW Minor Version */
 #define NFC_NXP_MW_CUSTOMER_ID (0x00) /* MW Customer Id */
 #define NFC_NXP_MW_RC_VERSION (0x00)  /* MW RC Version */
@@ -61,7 +62,7 @@ static void printWeaverVersion() {
     validation |= (NXP_EN_SN330U << 18);
     validation |= (NXP_EN_PN557 << 11);
 
-    LOG_D(TAG, "Weaver Version: NXP_AR_%02X_%05X_%02d.%02x.%02x", NFC_NXP_MW_CUSTOMER_ID,
+    LOG_D(TAG, "Weaver Version: NFC_AR_%02X_%05X_%02d.%02x.%02x", NFC_NXP_MW_CUSTOMER_ID,
           validation, NFC_NXP_MW_ANDROID_VER, NFC_NXP_MW_VERSION_MAJ, NFC_NXP_MW_VERSION_MIN);
 }
 
@@ -260,4 +261,27 @@ Status_Weaver WeaverImpl::DeInit() {
   }
   LOG_D(TAG, "Exit");
   return WEAVER_STATUS_OK;
+}
+
+Status_Weaver WeaverImpl::getSlotThrottleValue(uint32_t slotId, int64_t *throttleTimeoutValue) {
+  Status_Weaver status = WEAVER_STATUS_FAILED;
+  std::vector<uint8_t> cmd;
+  std::vector<uint8_t> resp;
+    if (mParser->FrameGetDataCmd(WeaverParserImpl::sThrottleGetDataP1, (uint8_t)slotId,
+                                       cmd) &&
+              (mTransport->Send(cmd, resp))) {
+              GetDataRespInfo getDataInfo;
+              status = mParser->ParseGetDataInfo(std::move(resp), getDataInfo);
+              if ( status == WEAVER_STATUS_OK) {
+                  /* convert timeout from getDataInfo sec to millisecond assign same to read
+                   * response */
+                  *throttleTimeoutValue = static_cast<int64_t>(getDataInfo.timeout) * 1000;
+              }
+      } else {
+        LOG_E(TAG, "Failed to fetch throttle value using getDataCmd");
+      }
+      return status;
+}
+void WeaverImpl::setSessionTimeoutValue(std::optional<std::chrono::milliseconds> value) {
+  mTransport->setAppletSessionTimeoutValue(value);
 }

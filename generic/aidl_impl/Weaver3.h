@@ -1,6 +1,6 @@
 /******************************************************************************
  *
- *  Copyright 2023,2026 NXP
+ *  Copyright 2026 NXP
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -18,8 +18,7 @@
 #pragma once
 
 #include <aidl/android/hardware/weaver/BnWeaver.h>
-#include <weaver-impl.h>
-#include <weaver_interface.h>
+#include "WeaverCore.h"
 
 namespace aidl {
 namespace android {
@@ -30,19 +29,22 @@ using ::aidl::android::hardware::weaver::WeaverConfig;
 using ::aidl::android::hardware::weaver::WeaverReadResponse;
 using ::ndk::ScopedAStatus;
 using std::vector;
+using WeaverCore = ::aidl::android::hardware::weaver::WeaverCore;
 
-struct Weaver : public BnWeaver {
+struct Weaver3 : public BnWeaver {
 public:
-  Weaver();
+  Weaver3() : weaverImpl_(std::make_shared<WeaverCore>()) {};
   // Methods from ::android::hardware::weaver::IWeaver follow.
   ScopedAStatus getConfig(WeaverConfig *_aidl_return) override;
   ScopedAStatus read(int32_t in_slotId, const vector<uint8_t> &in_key,
                      WeaverReadResponse *_aidl_return) override;
   ScopedAStatus write(int32_t in_slotId, const vector<uint8_t> &in_key,
                       const vector<uint8_t> &in_value) override;
+  ScopedAStatus warmUp() override;
+  ScopedAStatus getTimeout(int32_t in_slotId, int64_t* _aidl_return) override;
 
 private:
-  WeaverInterface *pInterface = nullptr;
+  std::shared_ptr<WeaverCore> weaverImpl_;
 };
 
 } // namespace weaver
